@@ -1,0 +1,58 @@
+{
+  "capturedAt": "2026-12-05T22:48:27.968Z",
+  "sample": true,
+  "rects": {
+    "previewReceipt": {
+      "x": 734,
+      "y": 260.28125,
+      "width": 510,
+      "height": 501.5625
+    },
+    "chips": {
+      "x": 223,
+      "y": 437.859375,
+      "width": 456,
+      "height": 146.515625
+    },
+    "amount": {
+      "x": 223,
+      "y": 332.625,
+      "width": 456,
+      "height": 60.09375
+    },
+    "wallet": {
+      "x": 223,
+      "y": 725.453125,
+      "width": 456,
+      "height": 46.140625
+    },
+    "linkbox": {
+      "x": 223,
+      "y": 1226.59375,
+      "width": 456,
+      "height": 46.140625
+    },
+    "payReceipt": {
+      "x": 196,
+      "y": 89.6875,
+      "width": 510,
+      "height": 613.84375
+    },
+    "paidReceipt": {
+      "x": 196,
+      "y": 89.6875,
+      "width": 510,
+      "height": 774.96875
+    },
+    "progress": {
+      "x": 734,
+      "y": 89.6875,
+      "width": 510,
+      "height": 300.75
+    }
+  },
+  "quoteText": "≈ ₦363,890.82cNGN",
+  "link": "http://127.0.0.1:3301/pay/eyJ2IjoxLCJpZCI6IjlmcDN0ODh0bXhiMDdxcnIiLCJuYW1lIjoiQWxleCBSaXZlcmEiLCJ0byI6IjB4N2EzQjVlMkM5MUYwNEQ4QjZBMUMzZTlENWY3YjJhNEM2RThkMGYxMiIsImN1ciI6ImNOR04iLCJ1c2QiOiIyNTAiLCJtZW1vIjoiQnJhbmQgaWRlbnRpdHkgwrcgaW52b2ljZSAjMTIifQ",
+  "received": "363890.82",
+  "rate": "1455.56"
+}

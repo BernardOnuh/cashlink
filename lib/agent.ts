@@ -94,6 +94,8 @@ async function convert(buyToken: Address, sellAmount: bigint, log: (t: string, t
 }
 
 // ---------- Settlement ----------
+const nice = (x: string) => Number(x).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+
 /** The payment must be a successful USD₮ transfer of exactly the invoice amount to the agent, carrying this invoice's hash. Returns the payer. */
 async function verifyPayment(inv: ReturnType<typeof decodeInvoice>, paymentTx: Hex, amount: bigint): Promise<string> {
   const rcpt = await pub.waitForTransactionReceipt({ hash: paymentTx, timeout: 90_000 });
@@ -138,14 +140,14 @@ export async function settle(code: string, paymentTx: Hex): Promise<store.Settle
         rec.receivedRaw = fx.received.toString();
         rec.received = formatUnits(fx.received, cur.decimals);
         rec.rate = (Number(rec.received) / Number(inv.usd)).toFixed(cur.decimals > 2 ? 4 : 2);
-        await log(`Converted on Textile FX: ${inv.usd} USD₮ → ${rec.received} ${inv.cur}`, fx.swapTx);
+        await log(`Converted on Textile FX: ${inv.usd} USD₮ → ${nice(rec.received!)} ${inv.cur}`, fx.swapTx);
       }
       // 3. Pay the freelancer
       const h = await w.writeContract({ address: cur.token, abi: erc20Abi, functionName: "transfer", args: [inv.to, fx.received] });
       const r = await pub.waitForTransactionReceipt({ hash: h });
       if (r.status !== "success") throw new Error(`payout reverted: ${h}`);
       rec.payoutTx = h; rec.status = "paid";
-      await log(`Paid ${rec.received} ${inv.cur} to ${inv.name}`, h);
+      await log(`Paid ${nice(rec.received!)} ${inv.cur} to ${inv.name}`, h);
     } else {
       // No maker for this corridor right now: the freelancer still gets paid, in dollars.
       const h = await w.writeContract({ address: USDT, abi: erc20Abi, functionName: "transfer", args: [inv.to, amount] });

@@ -37,9 +37,10 @@ async function redis(cmd: (string | number)[]) {
   return j.result;
 }
 
-const FILE = join(process.cwd(), "data", "settlements.json");
+// CASHLINK_STORE_FILE lets a local instance read a different file (used to capture the demo video).
+const FILE = process.env.CASHLINK_STORE_FILE || join(process.cwd(), "data", "settlements.json");
 const readFile = (): Record<string, Settlement> => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {});
-const writeFile = (all: Record<string, Settlement>) => { mkdirSync(join(process.cwd(), "data"), { recursive: true }); writeFileSync(FILE, JSON.stringify(all, null, 2)); };
+const writeFile = (all: Record<string, Settlement>) => { mkdirSync(join(FILE, ".."), { recursive: true }); writeFileSync(FILE, JSON.stringify(all, null, 2)); };
 
 export async function get(tx: string): Promise<Settlement | null> {
   tx = tx.toLowerCase();

@@ -58,9 +58,9 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
   async function onPay() {
     setErr("");
     try {
+      if (!isConnected || !account) { openConnectModal?.(); return; }
       if (!p.agent) throw new Error("This Cashlink agent isn’t configured yet.");
       if (!p.tag) throw new Error("The attribution tag isn’t configured yet.");
-      if (!isConnected || !account) { openConnectModal?.(); return; }
       setPhase("connecting");
       if (chainId !== celo.id) await switchChainAsync({ chainId: celo.id });
       const b = await usdtBalance(account);

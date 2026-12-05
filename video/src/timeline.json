@@ -1,0 +1,15 @@
+{
+  "fps": 30,
+  "scenes": [
+    { "id": "hook",    "from": 0,    "dur": 6.5 },
+    { "id": "brand",   "from": 6.5,  "dur": 5 },
+    { "id": "create",  "from": 11.5, "dur": 13 },
+    { "id": "pay",     "from": 24.5, "dur": 10 },
+    { "id": "settle",  "from": 34.5, "dur": 12 },
+    { "id": "paid",    "from": 46.5, "dur": 8 },
+    { "id": "activity","from": 54.5, "dur": 6 },
+    { "id": "outro",   "from": 60.5, "dur": 8 }
+  ],
+  "total": 68.5,
+  "bpm": 104
+}
