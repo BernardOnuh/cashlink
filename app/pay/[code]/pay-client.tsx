@@ -38,7 +38,7 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
     if (!posted.current) { posted.current = true; kick(); }
     const poll = async () => {
       while (!stop) {
-        try { const j = await (await fetch(`/api/settle?tx=${tx}`)).json(); if (j) { setS(j); if (j.status !== "processing") { setPhase("done"); break; } } } catch {}
+        try { const j = await (await fetch(`/api/settle?tx=${tx}`)).json(); if (j) { setS(j); if (j.status !== "processing") { setPhase("done"); if (j.status !== "failed" && innerWidth < 640) scrollTo({ top: 0, behavior: "smooth" }); break; } } } catch {}
         await new Promise(r => setTimeout(r, 2500));
       }
     };
@@ -62,6 +62,7 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
       try { localStorage.setItem(storeKey, h); } catch {}
       setPhase("confirming");
       setTx(h);
+      if (innerWidth < 640) setTimeout(() => document.getElementById("progress")?.scrollIntoView({ behavior: "smooth" }), 150);
       history.replaceState(null, "", `?tx=${h}`);
       await pub.waitForTransactionReceipt({ hash: h }).catch(() => {});
       setPhase("settling");
@@ -81,8 +82,20 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
   const first = inv.name.split(" ")[0];
   const retry = async () => { setErr(""); setS({ ...s!, status: "processing" }); setPhase("settling"); const j = await (await fetch("/api/settle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: p.code, txHash: tx }) })).json(); if (j.error) setErr(j.error); else setS(j); };
 
+  const payButton = (
+    <>
+      <button className="primary" onClick={onPay} disabled={phase !== "idle" || !p.agent}>
+        {phase === "connecting" ? <><span className="spin" /> Connecting wallet…</> : phase === "signing" ? <><span className="spin" /> Confirm in your wallet…</> : `Pay $${fmt(inv.usd)} with USD₮`}
+      </button>
+      <p className="sub" style={{ textAlign: "center", margin: "10px 0 0", fontSize: 13 }}>
+        {account && bal !== null ? `From ${short(account)} · balance ${fmt(formatUnits(bal, 6))} USD₮` : !hasWallet() ? "Open this link in MiniPay or a wallet browser" : "One tap · MiniPay, Valora, MetaMask"}
+      </p>
+    </>
+  );
+
   return (
-    <div className="grid" style={{ marginTop: 8 }}>
+    <div className={`grid ${!tx ? "has-cta" : ""}`} style={{ marginTop: 8 }}>
+      {!tx && <div className="sticky-cta">{payButton}</div>}
       <div className="receipt fade">
         <div className="band"><b><img src="/icon.svg" width={18} height={18} alt="" style={{ borderRadius: 5 }} />Cashlink</b>{statusPill}</div>
         <div className="body">
@@ -111,15 +124,13 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
             {s?.from && <><dt>Paid by</dt><dd className="mono">{short(s.from)}</dd></>}
           </dl>
 
-          {!tx && (
-            <>
-              <button className="primary" onClick={onPay} disabled={phase !== "idle" || !p.agent}>
-                {phase === "connecting" ? <><span className="spin" /> Connecting wallet…</> : phase === "signing" ? <><span className="spin" /> Confirm in your wallet…</> : `Pay $${fmt(inv.usd)} with USD₮`}
-              </button>
-              <p className="sub" style={{ textAlign: "center", margin: "12px 0 0" }}>
-                {account && bal !== null ? `From ${short(account)} · balance ${fmt(formatUnits(bal, 6))} USD₮` : !hasWallet() ? "Open in MiniPay, or a browser with a Celo wallet" : "One transaction · MiniPay, Valora, MetaMask"}
-              </p>
-            </>
+          {!tx && <div className="desktop-only">{payButton}</div>}
+          {paid && (
+            <div className="success fade" style={{ marginTop: 22 }}>
+              <div className="check">✓</div>
+              <b style={{ fontSize: 18 }}>{first} has been paid</b>
+              <div className="sub">The money is in their wallet. Keep this page as your receipt.</div>
+            </div>
           )}
           {err && <div className="note bad">{err}</div>}
           {s?.status === "failed" && tx && <button className="primary" onClick={retry}>Retry settlement</button>}
@@ -127,7 +138,7 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
         </div>
       </div>
 
-      <div className="card fade">
+      <div className="card fade" id="progress" style={{ scrollMarginTop: 80 }}>
         <h2>{tx ? "Settlement" : "What happens when you pay"}</h2>
         <p className="sub" style={{ margin: 0 }}>{tx ? "Every step is a transaction on Celo you can open." : "About a minute, start to finish."}</p>
         {!tx ? (
