@@ -3,7 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { formatUnits, parseUnits, type Address, type Hex } from "viem";
 import type { Invoice } from "@/lib/invoice";
 import { CURRENCIES, short, txUrl, addrUrl } from "@/lib/config";
-import { connect, hasWallet, pay, usdtBalance, pub } from "@/lib/browser-wallet";
+import { useAccount, useSendTransaction, useSwitchChain } from "wagmi";
+import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { celo } from "wagmi/chains";
+import { payData, usdtBalance, pub } from "@/lib/browser-wallet";
+import { USDT } from "@/lib/config";
 
 type Step = { at: string; text: string; tx?: string };
 type Settlement = { status: "processing" | "paid" | "paid_usdt" | "failed"; steps: Step[]; received?: string; rate?: string; payoutTx?: string; swapTx?: string; error?: string; from?: string } | null;
@@ -15,7 +19,10 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
   const c = CURRENCIES[inv.cur];
   const amount = parseUnits(inv.usd, 6);
   const [quote, setQuote] = useState<{ ok: boolean; local?: string } | null>(null);
-  const [account, setAccount] = useState<Address | null>(null);
+  const { address: account, isConnected, chainId } = useAccount();
+  const { openConnectModal } = useConnectModal();
+  const { switchChainAsync } = useSwitchChain();
+  const { sendTransactionAsync } = useSendTransaction();
   const [bal, setBal] = useState<bigint | null>(null);
   const [tx, setTx] = useState<string | null>(p.initialTx);
   const [phase, setPhase] = useState<"idle" | "connecting" | "signing" | "confirming" | "settling" | "done">(p.initialTx ? "settling" : "idle");
@@ -28,6 +35,8 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
     fetch(`/api/quote?cur=${inv.cur}&usd=${inv.usd}`).then(r => r.json()).then(setQuote).catch(() => {});
     if (!p.initialTx) { try { const t = localStorage.getItem(storeKey); if (t) { setTx(t); setPhase("settling"); } } catch {} }
   }, []);
+
+  useEffect(() => { setBal(null); if (account) usdtBalance(account).then(setBal).catch(() => {}); }, [account]);
 
   // Once a payment exists: ask the agent to settle it (idempotent), and poll progress.
   useEffect(() => {
@@ -51,14 +60,14 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
     try {
       if (!p.agent) throw new Error("This Cashlink agent isn’t configured yet.");
       if (!p.tag) throw new Error("The attribution tag isn’t configured yet.");
+      if (!isConnected || !account) { openConnectModal?.(); return; }
       setPhase("connecting");
-      const a = account ?? (await connect());
-      setAccount(a);
-      const b = await usdtBalance(a);
+      if (chainId !== celo.id) await switchChainAsync({ chainId: celo.id });
+      const b = await usdtBalance(account);
       setBal(b);
       if (b < amount) throw new Error(`This wallet has ${formatUnits(b, 6)} USD₮; the invoice is ${inv.usd} USD₮.`);
       setPhase("signing");
-      const h = await pay(a, p.agent as Address, amount, p.hash, p.tag);
+      const h = await sendTransactionAsync({ to: USDT, data: payData(p.agent as Address, amount, p.hash, p.tag), chainId: celo.id });
       try { localStorage.setItem(storeKey, h); } catch {}
       setPhase("confirming");
       setTx(h);
@@ -85,10 +94,10 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
   const payButton = (
     <>
       <button className="primary" onClick={onPay} disabled={phase !== "idle" || !p.agent}>
-        {phase === "connecting" ? <><span className="spin" /> Connecting wallet…</> : phase === "signing" ? <><span className="spin" /> Confirm in your wallet…</> : `Pay $${fmt(inv.usd)} with USD₮`}
+        {!isConnected ? "Choose a wallet to pay" : phase === "connecting" ? <><span className="spin" /> Switching to Celo…</> : phase === "signing" ? <><span className="spin" /> Confirm in your wallet…</> : `Pay $${fmt(inv.usd)} with USD₮`}
       </button>
       <p className="sub" style={{ textAlign: "center", margin: "10px 0 0", fontSize: 13 }}>
-        {account && bal !== null ? `From ${short(account)} · balance ${fmt(formatUnits(bal, 6))} USD₮` : !hasWallet() ? "Open this link in MiniPay or a wallet browser" : "One tap · MiniPay, Valora, MetaMask"}
+        {account && bal !== null ? `From ${short(account)} · balance ${fmt(formatUnits(bal, 6))} USD₮` : "MiniPay, Valora, MetaMask, Trust, OKX and more via WalletConnect"}
       </p>
     </>
   );

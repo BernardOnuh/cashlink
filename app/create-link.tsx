@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { isAddress } from "viem";
+import { useAccount } from "wagmi";
+import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { CURRENCIES, MIN_USD, MAX_USD, short, type Currency } from "@/lib/config";
 import { encodeInvoice, newId, validate } from "@/lib/invoice";
 
@@ -18,16 +20,16 @@ export default function CreateLink() {
   const [link, setLink] = useState("");
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
-  const [wallet, setWallet] = useState(false);
+  const { address } = useAccount();
+  const { openConnectModal } = useConnectModal();
+  const [wantMine, setWantMine] = useState(false);
   const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
-    const eth = (window as any).ethereum;
-    setWallet(!!eth);
     setCanShare(typeof navigator.share === "function");
-    // Inside MiniPay the wallet is already there: fill it in so the freelancer only types a name and an amount.
-    if (eth?.isMiniPay) eth.request({ method: "eth_requestAccounts" }).then((a: string[]) => a?.[0] && setTo(a[0])).catch(() => {});
   }, []);
+  // When a wallet connects (or MiniPay auto-connects) and the field is empty, or the user asked for it, fill it in.
+  useEffect(() => { if (address && (wantMine || !to)) { setTo(address); setWantMine(false); } }, [address]);
 
   useEffect(() => {
     const n = Number(usd);
@@ -43,8 +45,8 @@ export default function CreateLink() {
 
   useEffect(() => { setLink(""); setCopied(false); }, [name, to, cur, usd, memo]);
 
-  async function useMine() {
-    try { const [a] = await (window as any).ethereum.request({ method: "eth_requestAccounts" }); if (a) setTo(a); } catch {}
+  function useMine() {
+    if (address) setTo(address); else { setWantMine(true); openConnectModal?.(); }
   }
   async function paste() {
     try { const t = (await navigator.clipboard.readText()).trim(); const m = t.match(/0x[0-9a-fA-F]{40}/); setTo(m ? m[0] : t); } catch {}
@@ -105,7 +107,7 @@ export default function CreateLink() {
         <input id="wl" value={to} onChange={e => setTo(e.target.value)} placeholder="0x…" spellCheck={false} autoCapitalize="off" autoCorrect="off" className="mono" />
         <div className="field-actions">
           <button type="button" className="mini" onClick={paste}>Paste</button>
-          {wallet && <button type="button" className="mini" onClick={useMine}>Use my wallet</button>}
+          <button type="button" className="mini" onClick={useMine}>{address ? "Use my wallet" : "Connect wallet"}</button>
           {isAddress(to.trim()) && <span className="sub" style={{ alignSelf: "center" }}>✓ {short(to.trim())}</span>}
         </div>
         {badAddr && <div className="err">That isn’t a valid wallet address.</div>}
