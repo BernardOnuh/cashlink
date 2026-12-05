@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { isAddress } from "viem";
-import { CURRENCIES, MIN_USD, MAX_USD, type Currency } from "@/lib/config";
+import { CURRENCIES, MIN_USD, MAX_USD, short, type Currency } from "@/lib/config";
 import { encodeInvoice, newId, validate } from "@/lib/invoice";
 
 type Q = { ok: boolean; local?: string; rate?: number; reason?: string } | null;
@@ -27,58 +27,96 @@ export default function CreateLink() {
       try { setQuote(await (await fetch(`/api/quote?cur=${cur}&usd=${usd}`)).json()); }
       catch { setQuote({ ok: false, reason: "quote unavailable" }); }
       finally { setLoading(false); }
-    }, 400);
+    }, 350);
     return () => clearTimeout(t);
   }, [cur, usd]);
 
+  useEffect(() => { setLink(""); setCopied(false); }, [name, to, cur, usd, memo]);
+
   function make() {
-    setErr(""); setCopied(false);
+    setErr("");
     try {
       const inv = validate({ v: 1, id: newId(), name, to: to.trim(), cur, usd: usd.replace(/^0+(?=\d)/, ""), memo });
       setLink(`${location.origin}/pay/${encodeInvoice(inv)}`);
-    } catch (e: any) { setErr(e.message); setLink(""); }
+    } catch (e: any) { setErr(e.message); }
   }
 
   const c = CURRENCIES[cur];
+  const n = Number(usd) || 0;
+  const badAddr = to.length > 0 && !isAddress(to.trim());
+
   return (
-    <div className="card">
-      <h2>Create a payment link</h2>
-      <label>Your name</label>
-      <input value={name} onChange={e => setName(e.target.value)} placeholder="Alex Rivera" maxLength={60} />
-      <label>Your Celo wallet (where the money lands)</label>
-      <input value={to} onChange={e => setTo(e.target.value)} placeholder="0x…" spellCheck={false} className="mono" />
-      {to && !isAddress(to.trim()) && <div className="hint" style={{ color: "var(--bad)" }}>That isn’t a valid wallet address.</div>}
-      <div className="row">
-        <div>
-          <label>Amount (USD)</label>
-          <input value={usd} onChange={e => setUsd(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" />
+    <div className="grid">
+      <div className="card">
+        <div className="card-head"><h2>Create a payment link</h2><span className="sub">takes 20 seconds</span></div>
+
+        <label>Amount to bill</label>
+        <div className="money"><span>$</span><input value={usd} onChange={e => setUsd(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" aria-label="Amount in US dollars" /></div>
+        {(n < MIN_USD || n > MAX_USD) && usd && <div className="err">Between ${MIN_USD} and ${MAX_USD.toLocaleString()}.</div>}
+
+        <label>Receive in</label>
+        <div className="chips">
+          {Object.entries(CURRENCIES).map(([k, v]) => (
+            <button key={k} type="button" className={`chip ${cur === k ? "on" : ""}`} onClick={() => setCur(k as Currency)}>
+              <span className="f">{v.flag}</span><span>{k}<small>{v.label}</small></span>
+            </button>
+          ))}
         </div>
-        <div>
-          <label>Receive in</label>
-          <select value={cur} onChange={e => setCur(e.target.value as Currency)}>
-            {Object.entries(CURRENCIES).map(([k, v]) => <option key={k} value={k}>{k} · {v.label}</option>)}
-          </select>
+
+        <label>Your name</label>
+        <input value={name} onChange={e => setName(e.target.value)} placeholder="Alex Rivera" maxLength={60} />
+
+        <label>Your Celo wallet</label>
+        <input value={to} onChange={e => setTo(e.target.value)} placeholder="0x… (MiniPay, Valora, MetaMask)" spellCheck={false} className="mono" />
+        {badAddr && <div className="err">That isn’t a valid wallet address.</div>}
+
+        <label>What it’s for <span className="sub">(optional)</span></label>
+        <input value={memo} onChange={e => setMemo(e.target.value)} placeholder="Logo design · invoice #12" maxLength={140} />
+
+        {!link ? (
+          <button className="primary" onClick={make} disabled={!name.trim() || !isAddress(to.trim()) || n < MIN_USD || n > MAX_USD}>Create link</button>
+        ) : (
+          <div className="fade">
+            <div className="linkbox"><code>{link}</code></div>
+            <div className="btn-row">
+              <button className="primary" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); }}>{copied ? "Copied ✓" : "Copy link"}</button>
+              <a className="btn ghost" href={link} target="_blank" rel="noreferrer">Preview</a>
+            </div>
+          </div>
+        )}
+        {err && <div className="note bad">{err}</div>}
+      </div>
+
+      <div style={{ position: "sticky", top: 20 }}>
+        <div className="sub" style={{ margin: "0 0 10px 4px" }}>What your client will see</div>
+        <div className="receipt">
+          <div className="band"><b><img src="/icon.svg" width={18} height={18} alt="" style={{ borderRadius: 5 }} />Cashlink</b><span>Invoice</span></div>
+          <div className="body">
+            <div className="who"><b>{name.trim() || "Your name"}</b> is requesting</div>
+            <div className="big">${fmt(n)}<small>USD₮</small></div>
+            <div className="sub">{memo.trim() || "What it’s for"}</div>
+
+            <div className={`convert ${quote && !quote.ok && !loading ? "warn" : ""}`}>
+              <span className="f">{c.flag}</span>
+              <div>
+                <div className="l">{name.trim() ? `${name.trim().split(" ")[0]} receives` : "You receive"}</div>
+                <div className="v">
+                  {loading ? <span className="spin" /> : quote?.ok ? <>≈ {c.symbol}{fmt(Number(quote.local))}</> : quote ? "USD₮" : "—"}
+                  <span style={{ fontSize: 14, fontWeight: 600, marginLeft: 6 }}>{quote?.ok || loading ? cur : ""}</span>
+                </div>
+                <div className="l">{quote?.ok ? `Live Textile FX · ${fmt(quote.rate!)} ${cur} per $1` : quote && !loading ? `No ${cur} quote right now, so this pays out in USD₮` : "Fetching a live quote…"}</div>
+              </div>
+            </div>
+
+            <div className="perf" />
+            <dl className="kv">
+              <dt>Paid to</dt><dd className="mono">{isAddress(to.trim()) ? short(to.trim()) : "0x…"}</dd>
+              <dt>Currency</dt><dd>{c.label}</dd>
+              <dt>Network</dt><dd>Celo</dd>
+            </dl>
+          </div>
         </div>
       </div>
-      <label>What it’s for</label>
-      <input value={memo} onChange={e => setMemo(e.target.value)} placeholder="Logo design, invoice #12" maxLength={140} />
-
-      {loading ? <div className="quote"><span className="spin" /> Getting a live Textile quote…</div>
-        : quote?.ok ? <div className="quote">You’d receive about<b>{c.symbol}{fmt(Number(quote.local), 2)} {cur}</b>Live Textile FX rate {fmt(quote.rate!, 2)} {cur} per USD₮. The final amount is fixed when your client pays.</div>
-        : quote ? <div className="quote warn">No market maker is quoting {cur} for ${usd} right now. You can still send the link: if there’s no quote when your client pays, you get USD₮ instead.</div>
-        : null}
-
-      <button onClick={make} disabled={!name || !isAddress(to.trim())}>Create link</button>
-      {err && <div className="quote bad">{err}</div>}
-      {link && (
-        <>
-          <div className="link">{link}</div>
-          <div className="row">
-            <button className="ghost" onClick={async () => { await navigator.clipboard.writeText(link); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</button>
-            <a className="btn ghost" href={link} target="_blank" rel="noreferrer">Open it</a>
-          </div>
-        </>
-      )}
     </div>
   );
 }

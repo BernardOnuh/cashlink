@@ -12,12 +12,12 @@ export const USDT = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e" as Address;
 
 /** Local stablecoins a freelancer can be paid in, all quoted against USD₮ on Textile FX. */
 export const CURRENCIES = {
-  cNGN: { token: "0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f" as Address, decimals: 6, label: "Nigerian naira", symbol: "₦" },
-  wBRL: { token: "0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0" as Address, decimals: 18, label: "Brazilian real", symbol: "R$" },
-  wMXN: { token: "0x337E7456B420bD3481e7FA61fA9850343d610d34" as Address, decimals: 18, label: "Mexican peso", symbol: "MX$" },
-  wCOP: { token: "0x8a1D45e102e886510e891d2Ec656a708991e2D76" as Address, decimals: 18, label: "Colombian peso", symbol: "COL$" },
-  wARS: { token: "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D" as Address, decimals: 18, label: "Argentine peso", symbol: "AR$" },
-  IDRX: { token: "0x18Bc5bcC660cf2B9cE3cd51a404aFe1a0cBD3C22" as Address, decimals: 2, label: "Indonesian rupiah", symbol: "Rp" },
+  cNGN: { flag: "🇳🇬", token: "0xF6829D7393dAe24509eb1E52eE8e572e2E271a4f" as Address, decimals: 6, label: "Nigerian naira", symbol: "₦" },
+  wBRL: { flag: "🇧🇷", token: "0xD76f5Faf6888e24D9F04Bf92a0c8B921FE4390e0" as Address, decimals: 18, label: "Brazilian real", symbol: "R$" },
+  wMXN: { flag: "🇲🇽", token: "0x337E7456B420bD3481e7FA61fA9850343d610d34" as Address, decimals: 18, label: "Mexican peso", symbol: "MX$" },
+  wCOP: { flag: "🇨🇴", token: "0x8a1D45e102e886510e891d2Ec656a708991e2D76" as Address, decimals: 18, label: "Colombian peso", symbol: "COL$" },
+  wARS: { flag: "🇦🇷", token: "0x0DC4F92879B7670e5f4e4e6e3c801D229129D90D" as Address, decimals: 18, label: "Argentine peso", symbol: "AR$" },
+  IDRX: { flag: "🇮🇩", token: "0x18Bc5bcC660cf2B9cE3cd51a404aFe1a0cBD3C22" as Address, decimals: 2, label: "Indonesian rupiah", symbol: "Rp" },
 } as const;
 export type Currency = keyof typeof CURRENCIES;
 export const isCurrency = (c: string): c is Currency => c in CURRENCIES;

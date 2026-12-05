@@ -1,23 +1,30 @@
 import type { Metadata, Viewport } from "next";
+import { Instrument_Serif, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+
+const display = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-display" });
+const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   title: "Cashlink",
-  description: "Send one link. Get paid in dollars, receive your own currency. An agent on Celo converts on Textile FX and pays out in seconds.",
+  description: "Send one link. Your client pays in dollars, you receive your own currency. An agent on Celo converts on Textile FX and pays out in seconds.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body>
         <div className="wrap">
           <header className="top">
-            <a className="brand" href="/"><img src="/icon.svg" width={28} height={28} alt="" />Cashlink</a>
-            <nav><a href="/">New link</a><a href="/activity">Activity</a><a href="/agent.json">Agent</a></nav>
+            <a className="brand" href="/"><img src="/icon.svg" width={30} height={30} alt="" />Cashlink</a>
+            <nav><a href="/">Create</a><a href="/activity">Activity</a><a href="/agent.json">Agent</a></nav>
           </header>
           {children}
-          <footer>Runs on Celo mainnet · FX by Textile · agent identity on ERC-8004 · every transaction carries an ERC-8021 attribution tag</footer>
+          <footer>
+            <span>Celo mainnet</span><span>FX by Textile</span><span>ERC-8004 agent identity</span><span>ERC-8021 tagged</span>
+          </footer>
         </div>
       </body>
     </html>

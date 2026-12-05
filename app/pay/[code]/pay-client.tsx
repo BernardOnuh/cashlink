@@ -74,55 +74,74 @@ export default function PayClient(p: { code: string; inv: Invoice; hash: Hex; ag
   const paid = s?.status === "paid" || s?.status === "paid_usdt";
   const receiptUrl = tx ? `${typeof location !== "undefined" ? location.origin : ""}/pay/${p.code}?tx=${tx}` : "";
 
-  return (
-    <div className="grid" style={{ marginTop: 24 }}>
-      <div className="card">
-        <span className={`pill ${paid ? "" : s?.status === "failed" ? "bad" : "muted"}`}>{paid ? "Paid" : s?.status === "failed" ? "Needs a retry" : tx ? "Settling" : "Awaiting payment"}</span>
-        <div className="sub" style={{ marginTop: 14 }}>{inv.name} is requesting</div>
-        <div className="amount">${fmt(inv.usd)}</div>
-        <div className="sub">paid in USD₮ on Celo{inv.memo ? <> · {inv.memo}</> : null}</div>
-        <dl className="kv">
-          <dt>{inv.name} receives</dt>
-          <dd>{s?.received ? <b>{s.status === "paid_usdt" ? `${fmt(s.received)} USD₮` : `${c.symbol}${fmt(s.received)} ${inv.cur}`}</b>
-            : quote?.ok ? <>≈ {c.symbol}{fmt(quote.local!)} {inv.cur}</> : quote ? <>USD₮ (no {inv.cur} quote right now)</> : "…"}</dd>
-          <dt>Currency</dt><dd>{p.curLabel} ({inv.cur})</dd>
-          <dt>Their wallet</dt><dd className="mono"><a href={addrUrl(inv.to)} target="_blank" rel="noreferrer">{short(inv.to)}</a></dd>
-          {s?.rate && <><dt>Rate</dt><dd>{fmt(s.rate)} {inv.cur} per USD₮</dd></>}
-        </dl>
+  const statusPill = paid ? <span className="pill dot" style={{ background: "var(--lime)", color: "#11231b" }}>Paid</span>
+    : s?.status === "failed" ? <span className="pill bad dot">Needs a retry</span>
+    : tx ? <span className="pill muted"><span className="spin" style={{ width: 10, height: 10 }} />Settling</span>
+    : <span className="pill muted dot">Awaiting payment</span>;
+  const first = inv.name.split(" ")[0];
+  const retry = async () => { setErr(""); setS({ ...s!, status: "processing" }); setPhase("settling"); const j = await (await fetch("/api/settle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: p.code, txHash: tx }) })).json(); if (j.error) setErr(j.error); else setS(j); };
 
-        {!tx && (
-          <>
-            <button onClick={onPay} disabled={phase !== "idle" || !p.agent}>
-              {phase === "connecting" ? <><span className="spin" /> Connecting wallet…</> : phase === "signing" ? <><span className="spin" /> Confirm in your wallet…</> : `Pay ${inv.usd} USD₮`}
-            </button>
-            {!hasWallet() && phase === "idle" && <p className="hint">Open this link in MiniPay, or in a browser with MetaMask or another Celo wallet.</p>}
-            {account && bal !== null && <p className="hint">Paying from {short(account)} · balance {formatUnits(bal, 6)} USD₮</p>}
-          </>
-        )}
-        {err && <div className="quote bad">{err}</div>}
-        {s?.status === "failed" && tx && (
-          <button onClick={async () => { setErr(""); setS({ ...s, status: "processing" }); setPhase("settling"); const j = await (await fetch("/api/settle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: p.code, txHash: tx }) })).json(); if (j.error) setErr(j.error); else setS(j); }}>Retry settlement</button>
-        )}
-        {paid && (
-          <button className="ghost" onClick={() => navigator.clipboard.writeText(receiptUrl)}>Copy receipt link</button>
-        )}
+  return (
+    <div className="grid" style={{ marginTop: 8 }}>
+      <div className="receipt fade">
+        <div className="band"><b><img src="/icon.svg" width={18} height={18} alt="" style={{ borderRadius: 5 }} />Cashlink</b>{statusPill}</div>
+        <div className="body">
+          {paid && <div className="stamp">PAID</div>}
+          <div className="who"><b>{inv.name}</b> is requesting</div>
+          <div className="big">${fmt(inv.usd)}<small>USD₮</small></div>
+          {inv.memo && <div className="sub">{inv.memo}</div>}
+
+          <div className={`convert ${!s?.received && quote && !quote.ok ? "warn" : ""}`}>
+            <span className="f">{s?.status === "paid_usdt" ? "💵" : c.flag}</span>
+            <div>
+              <div className="l">{paid ? `${first} received` : `${first} receives`}</div>
+              <div className="v">
+                {s?.received ? (s.status === "paid_usdt" ? `${fmt(s.received)} USD₮` : <>{c.symbol}{fmt(s.received)} <span style={{ fontSize: 14 }}>{inv.cur}</span></>)
+                  : quote?.ok ? <>≈ {c.symbol}{fmt(quote.local!)} <span style={{ fontSize: 14 }}>{inv.cur}</span></> : quote ? "USD₮" : <span className="spin" />}
+              </div>
+              <div className="l">{s?.rate ? `Textile FX · ${fmt(s.rate)} ${inv.cur} per $1` : quote?.ok ? "Live Textile FX quote, fixed when you pay" : quote ? `No ${inv.cur} quote right now, pays out in USD₮` : "Fetching a live quote…"}</div>
+            </div>
+          </div>
+
+          <div className="perf" />
+          <dl className="kv">
+            <dt>Paid to</dt><dd className="mono"><a href={addrUrl(inv.to)} target="_blank" rel="noreferrer">{short(inv.to)}</a></dd>
+            <dt>Currency</dt><dd>{p.curLabel}</dd>
+            <dt>Network</dt><dd>Celo</dd>
+            {s?.from && <><dt>Paid by</dt><dd className="mono">{short(s.from)}</dd></>}
+          </dl>
+
+          {!tx && (
+            <>
+              <button className="primary" onClick={onPay} disabled={phase !== "idle" || !p.agent}>
+                {phase === "connecting" ? <><span className="spin" /> Connecting wallet…</> : phase === "signing" ? <><span className="spin" /> Confirm in your wallet…</> : `Pay $${fmt(inv.usd)} with USD₮`}
+              </button>
+              <p className="sub" style={{ textAlign: "center", margin: "12px 0 0" }}>
+                {account && bal !== null ? `From ${short(account)} · balance ${fmt(formatUnits(bal, 6))} USD₮` : !hasWallet() ? "Open in MiniPay, or a browser with a Celo wallet" : "One transaction · MiniPay, Valora, MetaMask"}
+              </p>
+            </>
+          )}
+          {err && <div className="note bad">{err}</div>}
+          {s?.status === "failed" && tx && <button className="primary" onClick={retry}>Retry settlement</button>}
+          {paid && <button className="ghost" onClick={() => navigator.clipboard.writeText(receiptUrl)}>Copy receipt link</button>}
+        </div>
       </div>
 
-      <div className="card">
+      <div className="card fade">
         <h2>{tx ? "Settlement" : "What happens when you pay"}</h2>
+        <p className="sub" style={{ margin: 0 }}>{tx ? "Every step is a transaction on Celo you can open." : "About a minute, start to finish."}</p>
         {!tx ? (
           <ul className="steps">
-            <li><span className="n">1</span><div>You send {inv.usd} USD₮ to the Cashlink agent<small>The transaction is sealed to this invoice, so it can only pay {inv.name}.</small></div></li>
-            <li><span className="n">2</span><div>The agent converts it on Textile FX<small>USD₮ → {inv.cur} at a firm quote from live market makers.</small></div></li>
-            <li><span className="n">3</span><div>{inv.name} receives {inv.cur}<small>Directly in their wallet. You both get a receipt with every transaction linked.</small></div></li>
+            <li><span className="n">1</span><div><b>You send ${fmt(inv.usd)} USD₮</b><small>Sealed to this invoice, so it can only ever pay {inv.name}.</small></div></li>
+            <li><span className="n">2</span><div><b>The agent converts on Textile FX</b><small>USD₮ → {inv.cur} at a firm quote from live market makers.</small></div></li>
+            <li><span className="n">3</span><div><b>{first} receives {inv.cur}</b><small>Straight to their wallet. This page becomes your receipt.</small></div></li>
           </ul>
         ) : (
           <ul className="steps">
-            <li><span className="n">✓</span><div>Payment sent<small><a href={txUrl(tx)} target="_blank" rel="noreferrer" className="mono">{short(tx)}</a></small></div></li>
-            {s?.steps.map((st, i) => (
-              <li key={i}><span className="n">{i + 1}</span><div>{st.text}{st.tx && <small><a href={txUrl(st.tx)} target="_blank" rel="noreferrer" className="mono">{short(st.tx)}</a></small>}</div></li>
+            {(s?.steps.length ? s.steps : [{ at: "", text: "Payment sent", tx }]).map((st, i) => (
+              <li key={i} className="done"><span className="n">✓</span><div><b>{st.text}</b>{st.tx && <small><a href={txUrl(st.tx)} target="_blank" rel="noreferrer" className="mono">{short(st.tx)} ↗</a></small>}</div></li>
             ))}
-            {(!s || s.status === "processing") && <li><span className="n"><span className="spin" /></span><div>{phase === "confirming" ? "Waiting for your payment to confirm…" : "The agent is working…"}<small>Usually under a minute.</small></div></li>}
+            {(!s || s.status === "processing") && <li><span className="n"><span className="spin" /></span><div><b>{phase === "confirming" ? "Confirming your payment…" : "The agent is working…"}</b><small>Usually under a minute.</small></div></li>}
           </ul>
         )}
       </div>

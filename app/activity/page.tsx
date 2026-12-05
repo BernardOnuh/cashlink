@@ -11,15 +11,15 @@ export default async function Activity() {
   const people = new Set(paid.map(s => s.to.toLowerCase())).size;
   return (
     <main>
-      <h1 style={{ fontSize: 34 }}>Activity</h1>
+      <span className="eyebrow"><i />Live settlements on Celo mainnet</span><h1 style={{ fontSize: "clamp(40px,6vw,60px)" }}>Activity</h1>
       <p className="lede">Every Cashlink settlement, with the client’s payment, the Textile FX conversion and the payout linked on Celo.</p>
       <div className="stats">
-        <div className="card"><b>{paid.length}</b><span className="sub">settled payments</span></div>
-        <div className="card"><b>${volume.toLocaleString("en-US", { maximumFractionDigits: 2 })}</b><span className="sub">paid by clients</span></div>
-        <div className="card"><b>{people}</b><span className="sub">freelancers paid</span></div>
+        <div className="stat"><b>{paid.length}</b><span className="sub">settled payments</span></div>
+        <div className="stat"><b>${volume.toLocaleString("en-US", { maximumFractionDigits: 2 })}</b><span className="sub">paid by clients</span></div>
+        <div className="stat"><b>{people}</b><span className="sub">freelancers paid</span></div>
       </div>
       <div className="card tablewrap">
-        {all.length === 0 ? <p className="sub">No settlements yet.</p> : (
+        {all.length === 0 ? <div className="empty"><b>No settlements yet</b>The first paid Cashlink will appear here with all three transactions.</div> : (
           <table>
             <thead><tr><th>When</th><th>Paid to</th><th>Client paid</th><th>Received</th><th>Transactions</th><th>Status</th></tr></thead>
             <tbody>
