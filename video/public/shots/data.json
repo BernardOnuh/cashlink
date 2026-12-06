@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-05T22:48:27.968Z",
+  "capturedAt": "2026-12-06T06:56:14.380Z",
   "sample": true,
   "rects": {
     "previewReceipt": {
@@ -51,8 +51,8 @@
       "height": 300.75
     }
   },
-  "quoteText": "≈ ₦363,890.82cNGN",
-  "link": "http://127.0.0.1:3301/pay/eyJ2IjoxLCJpZCI6IjlmcDN0ODh0bXhiMDdxcnIiLCJuYW1lIjoiQWxleCBSaXZlcmEiLCJ0byI6IjB4N2EzQjVlMkM5MUYwNEQ4QjZBMUMzZTlENWY3YjJhNEM2RThkMGYxMiIsImN1ciI6ImNOR04iLCJ1c2QiOiIyNTAiLCJtZW1vIjoiQnJhbmQgaWRlbnRpdHkgwrcgaW52b2ljZSAjMTIifQ",
-  "received": "363890.82",
-  "rate": "1455.56"
+  "quoteText": "≈ ₦364,490.38cNGN",
+  "link": "http://127.0.0.1:3301/pay/eyJ2IjoxLCJpZCI6IjB2OTY1MXVwbXhiaG16dzYiLCJuYW1lIjoiQWxleCBSaXZlcmEiLCJ0byI6IjB4N2EzQjVlMkM5MUYwNEQ4QjZBMUMzZTlENWY3YjJhNEM2RThkMGYxMiIsImN1ciI6ImNOR04iLCJ1c2QiOiIyNTAiLCJtZW1vIjoiQnJhbmQgaWRlbnRpdHkgwrcgaW52b2ljZSAjMTIifQ",
+  "received": "364490.38",
+  "rate": "1457.96"
 }
