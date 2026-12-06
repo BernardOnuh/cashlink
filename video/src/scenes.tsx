@@ -40,7 +40,7 @@ export const Brand: React.FC = () => {
   const logo = sp(t, 0.15, { damping: 11, stiffness: 140 });
   const word = sp(t, 0.5);
   const tag1 = sp(t, 1.2), tag2 = sp(t, 1.7);
-  const out = ip(t, [4.5, 5], [1, 0], E.inOut);
+  const out = ip(t, [5, 5.5], [1, 0], E.inOut);
   return (
     <AbsoluteFill>
       <Bg />
@@ -88,7 +88,7 @@ export const Pay: React.FC = () => {
   const t = useT();
   const full = { x: 720, y: 450, s: 1 };
   const rc = R.payReceipt ? ctr(R.payReceipt) : { x: 420, y: 500 };
-  const out = ip(t, [9.5, 10], [1, 0], E.inOut);
+  const out = ip(t, [10.3, 10.8], [1, 0], E.inOut);
   return (
     <AbsoluteFill style={{ opacity: out }}>
       <Bg />
@@ -97,7 +97,7 @@ export const Pay: React.FC = () => {
         shots={[{ src: "pay.png", from: 0 }, { src: "pay-wallets.png", from: 4.6 }]}
         cam={[{ t: 0, ...full }, { t: 0.6, ...full }, { t: 1.6, x: rc.x, y: rc.y - 40, s: 1.3 }, { t: 4.2, x: rc.x, y: rc.y - 40, s: 1.3 }, { t: 4.9, ...full }, { t: 6.4, x: 760, y: 560, s: 1.25 }]} />
       <Caption t={t} at={1.4} until={4.4} x={1130} y={220} w={620}>They see who they’re paying and exactly what arrives on the other side.</Caption>
-      <Caption t={t} at={5.4} until={9.6} x={180} y={770} w={760}>Any wallet: MiniPay, Valora, MetaMask, Trust, OKX, or hundreds more over WalletConnect. One USD₮ transfer, sealed to this invoice.</Caption>
+      <Caption t={t} at={5.4} until={10.4} x={180} y={770} w={760}>Any wallet: MiniPay, Valora, MetaMask, Trust, OKX, or hundreds more over WalletConnect. One USD₮ transfer, sealed to this invoice.</Caption>
     </AbsoluteFill>
   );
 };
@@ -143,8 +143,8 @@ export const Settle: React.FC = () => {
     </div>;
   };
   const fx = ip(t, [5.1, 5.9], [0, 1]);
-  const done = sp(t, 8.1);
-  const out = ip(t, [11.5, 12], [1, 0], E.inOut);
+  const done = sp(t, 10.0);
+  const out = ip(t, [13.5, 14], [1, 0], E.inOut);
   return (
     <AbsoluteFill style={{ opacity: out }}>
       <Bg />

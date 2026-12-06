@@ -10,6 +10,9 @@ export const Demo = () => (
       const s = scene(id);
       return <Sequence key={id} from={Math.round(s.from * FPS)} durationInFrames={Math.round(s.dur * FPS)}><Comp /></Sequence>;
     })}
-    <Audio src={staticFile("audio/music.wav")} />
+    {/* narration */}
+    {S.map(([id]) => { const s: any = scene(id); return s.vo ? <Sequence key={"vo-" + id} from={Math.round((s.from + s.voAt) * FPS)}><Audio src={staticFile(`vo/${s.vo}.mp3`)} volume={1} /></Sequence> : null; })}
+    {/* music sits under the voice */}
+    <Audio src={staticFile("audio/music.wav")} volume={0.32} />
   </AbsoluteFill>
 );

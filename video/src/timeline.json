@@ -1,15 +1,15 @@
 {
   "fps": 30,
   "scenes": [
-    { "id": "hook",    "from": 0,    "dur": 6.5 },
-    { "id": "brand",   "from": 6.5,  "dur": 5 },
-    { "id": "create",  "from": 11.5, "dur": 13 },
-    { "id": "pay",     "from": 24.5, "dur": 10 },
-    { "id": "settle",  "from": 34.5, "dur": 12 },
-    { "id": "paid",    "from": 46.5, "dur": 8 },
-    { "id": "activity","from": 54.5, "dur": 6 },
-    { "id": "outro",   "from": 60.5, "dur": 8 }
+    { "id": "hook",    "from": 0,    "dur": 6.5,  "vo": "v1", "voAt": 0.5 },
+    { "id": "brand",   "from": 6.5,  "dur": 5.5,  "vo": "v2", "voAt": 0.4 },
+    { "id": "create",  "from": 12,   "dur": 13,   "vo": "v3", "voAt": 0.5 },
+    { "id": "pay",     "from": 25,   "dur": 10.8, "vo": "v4", "voAt": 0.4 },
+    { "id": "settle",  "from": 35.8, "dur": 14,   "vo": "v5", "voAt": 0.4 },
+    { "id": "paid",    "from": 49.8, "dur": 8,    "vo": "v6", "voAt": 0.5 },
+    { "id": "activity","from": 57.8, "dur": 6,    "vo": "v7", "voAt": 0.4 },
+    { "id": "outro",   "from": 63.8, "dur": 8,    "vo": "v8", "voAt": 3.5 }
   ],
-  "total": 68.5,
+  "total": 71.8,
   "bpm": 104
 }
